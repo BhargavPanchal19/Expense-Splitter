@@ -6,7 +6,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Platform,
   ScrollView,
   Share,
   StyleSheet,
@@ -82,7 +81,7 @@ export default function FriendCodeScreen() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (tab !== "scan" || Platform.OS === "web") return;
+    if (tab !== "scan") return;
     let cancelled = false;
     import("@/components/FriendScanCamera")
       .then((mod) => {
@@ -228,18 +227,6 @@ export default function FriendCodeScreen() {
   }
 
   function renderScanTab() {
-    if (Platform.OS === "web") {
-      return (
-        <View style={styles.scanCenter}>
-          <Ionicons name="qr-code-outline" size={64} color="#666" />
-          <Text style={styles.permissionText}>
-            Camera scanning works on the Expo Go app. Paste a friend&apos;s invite link or code below.
-          </Text>
-          {renderPasteFallback()}
-        </View>
-      );
-    }
-
     if (cameraLoadError) {
       return (
         <View style={styles.scanCenter}>

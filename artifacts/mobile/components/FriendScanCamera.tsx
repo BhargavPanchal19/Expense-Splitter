@@ -1,6 +1,6 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
-import React, { useEffect } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useMemo } from "react";
+import { Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 type Props = {
   bottomInset: number;
@@ -22,7 +22,16 @@ export default function FriendScanCamera({ bottomInset, onScanned, pasteSlot }: 
     [onScanned, scanEnabled]
   );
 
+  const cameraFacing = useMemo<"front" | "back">(() => {
+    if (Platform.OS !== "web") return "back";
+    const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+    const isMobileWeb = /Android|iPhone|iPad|iPod/i.test(ua);
+    return isMobileWeb ? "back" : "front";
+  }, []);
+
   useEffect(() => {
+    // Browsers require a user gesture before opening the camera on web.
+    if (Platform.OS === "web") return;
     if (permission && !permission.granted && permission.canAskAgain) {
       requestPermission();
     }
@@ -51,8 +60,8 @@ export default function FriendScanCamera({ bottomInset, onScanned, pasteSlot }: 
   return (
     <View style={styles.flex}>
       <CameraView
-        style={StyleSheet.absoluteFill}
-        facing="back"
+        style={[StyleSheet.absoluteFill, styles.camera]}
+        facing={cameraFacing}
         barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
         onBarcodeScanned={scanEnabled ? handleBarcode : undefined}
       />
@@ -73,6 +82,7 @@ export default function FriendScanCamera({ bottomInset, onScanned, pasteSlot }: 
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: "#000" },
+  camera: Platform.OS === "web" ? { minHeight: 320 } : {},
   center: {
     flex: 1,
     alignItems: "center",
