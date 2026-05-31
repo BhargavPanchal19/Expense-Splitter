@@ -1,0 +1,127 @@
+ROLE
+You are a senior React Native engineer. Build a Splitwise-style shared expense app called "Expense Splitter" as an internship MVP in ~3 days. Deliver a working web demo on Vercel plus runnable iOS/Android via Expo.
+
+REFERENCE PRODUCT
+Study Splitwise workflows only (do not copy branding/assets):
+- Sign up / login
+- Add friends (email or phone)
+- Friend requests (pending → accept)
+- Groups (trip/home/couple/other)
+- Add expense: who paid, who shares, equal split
+- Balances: "you owe" / "you are owed"
+- Settle up (record payment between users)
+- Activity feed
+- Optional: QR / friend code to add friends
+
+PRODUCT GOAL
+A close functional clone for demo — NOT 100% feature parity.
+
+TECH STACK (MANDATORY — do not use Flutter)
+- Monorepo: pnpm workspaces
+- App: Expo SDK 54, React 19, React Native 0.81, expo-router 6
+- Platforms: iOS, Android, Web (react-native-web)
+- Auth: Firebase Authentication (email + password)
+- Database: Cloud Firestore (client SDK + security rules)
+- Local cache: AsyncStorage
+- State: React Context (AuthContext, DataContext, ThemeContext)
+- Web deploy: Vercel static export (expo export --platform web)
+- UI: Inter font, primary color #1CC29F, bottom tabs: Friends | Groups | Activity | Account
+
+DO NOT BUILD (out of scope)
+- Custom Express/Postgres API for mobile data (scaffold optional, unused)
+- Real email/SMS OTP (use simulated 4-digit code on signup for demo)
+- Unequal split UI (exact/percentage) — equal split only in add-expense screen
+- Push notifications, multi-currency, receipts, comments
+- Expense detail/edit screen unless time remains
+- Placeholder menus without logic (Notifications/Security) unless stubbed clearly
+
+FIRESTORE SCHEMA
+users/{userId}
+  - name, email, phone, phoneNormalized, friendCode, createdAt, updatedAt
+
+friends/{ownerId_friendId}
+  - ownerId, friendId, name, email, phone
+
+friendRequests/{senderId_receiverId}
+  - senderId, receiverId, senderName, senderEmail, status: pending|accepted|rejected, createdAt
+  - Index: receiverId + status
+
+groups/{groupId}
+  - name, createdBy, memberIds[], type (trip|home|couple|other), simplifyDebts (boolean), createdAt
+
+groups/{groupId}/members/{memberId}
+  - userId, displayName, email, role (admin|member)
+
+groups/{groupId}/expenses/{expenseId}
+  - title, amount (INTEGER CENTS), paidBy, paidByName, category, date, createdAt
+  - splits: [{ userId, amountOwed }]
+  - participantIds[], involvedUsers[], groupId
+
+groups/{groupId}/settlements/{settlementId}
+  - paidBy, paidTo, paidByName, paidToName, amount (cents), date, participantIds[]
+
+userExpenses/{id}        — non-group expenses
+userSettlements/{id}     — non-group settlements
+userReminders/{id}       — reminder records only (no push delivery)
+
+SECURITY
+Write firestore.rules so:
+- Only signed-in users
+- Group reads/writes only if auth.uid in group.memberIds
+- Expenses/settlements only if user in participantIds
+- Friend docs readable by owner or friend
+
+ARCHITECTURE
+artifacts/mobile/
+  app/           — expo-router: (auth), (tabs), friends/[id], friends/scan, expenses/add
+  services/      — firestoreStore.ts (all CRUD + subscribeUserData with onSnapshot)
+  context/       — AuthContext, DataContext, ThemeContext
+  utils/         — balanceCalculator.ts, currency.ts (cents), friendCode.ts
+  config/        — firebase.ts
+
+Balance logic (utils/balanceCalculator.ts):
+- calculatePairBalance(currentUser, friend, expenses, settlements)
+- calculateGroupBalances, getUserBalancesReport
+- simplifyDebts(netBalances) — greedy min-cash-flow display in group UI
+- Store money as integer cents; display with formatAmount()
+
+KEY SCREENS
+1. Login / Signup (3-step signup with demo OTP alert)
+2. Friends tab — list + balance, add friend modal, pending requests
+3. Friend detail — expenses, settle up, charts modal, remind (Firestore only)
+4. Groups tab — list, create group with type + members
+5. Group detail — tabs: Expenses | Balances | Members; simplified debts list
+6. Add expense — title, amount, category, payer, equal split among selected members
+7. Activity tab — synthetic feed from groups/expenses/settlements
+8. Account — profile edit, scan code, appearance (light/dark/system)
+9. Friend code screen — Scan | My code (QR via expo-camera on native/web; paste fallback)
+
+REALTIME
+Use onSnapshot subscriptions in subscribeUserData() so all group members see new expenses immediately.
+
+WEB REQUIREMENTS
+- Tab bar must use PlatformPressable (not plain TouchableOpacity) to avoid full page reload
+- vercel.json: install from monorepo root, build expo export --web, output dist/, SPA rewrites to index.html
+- Firebase Auth authorized domains must include Vercel URL
+
+DELIVERABLES
+1. Working app in artifacts/mobile
+2. firebase/firestore.rules + firestore.indexes.json
+3. README.md — setup, Firebase, run, Vercel deploy, AI usage disclosure
+4. BUILD_PLAN.md — research, scope, architecture, AI process, tradeoffs
+5. AI_CONTEXT.md — schema, flows, known limitations
+6. LIVE-URL file with Vercel URL
+
+WORKING STYLE WITH AI
+- First: confirm scope and Firestore schema
+- Then: auth + rules + firestoreStore
+- Then: tabs and one vertical slice (friend → expense → balance)
+- Then: groups + settlements + activity
+- Then: web deploy + navigation/camera fixes
+- After each phase: update AI_CONTEXT.md; do not claim unbuilt features as done
+
+ACCEPTANCE CRITERIA
+- Two users can add each other, create a group, add equal-split expense, see correct balances, settle up
+- Web app loads on Vercel without 404 on refresh
+- Tab navigation on web does not full-page reload
+- All data persists in Firestore
