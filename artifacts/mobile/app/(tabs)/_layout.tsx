@@ -3,9 +3,10 @@ import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs, router } from "expo-router";
 import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import { SymbolView } from "expo-symbols";
-import { Feather, Ionicons } from "@expo/vector-icons";
+import { PlatformPressable } from "@react-navigation/elements";
+import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect } from "react";
-import { Platform, StyleSheet, View, TouchableOpacity, useColorScheme } from "react-native";
+import { Platform, StyleSheet, View, useColorScheme } from "react-native";
 import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/context/AuthContext";
 
@@ -66,6 +67,7 @@ function ClassicTabLayout() {
     <Tabs
       initialRouteName="friends"
       screenOptions={{
+        ...(isWeb ? { lazy: false, freezeOnBlur: false } : {}),
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.mutedForeground,
         headerShown: true,
@@ -112,11 +114,10 @@ function ClassicTabLayout() {
         },
         tabBarButton: (props) => {
           const isSelected = props.accessibilityState?.selected;
-          const { delayLongPress, ...restProps } = props as any;
           return (
-            <TouchableOpacity
-              {...restProps}
-              activeOpacity={0.9}
+            <PlatformPressable
+              {...props}
+              pressOpacity={0.9}
               style={[
                 props.style,
                 {
@@ -190,8 +191,19 @@ export default function TabLayout() {
     }
   }, [user, loading]);
 
+  if (loading || !user) {
+    return <View style={tabGateStyles.shell} />;
+  }
+
   if (isLiquidGlassAvailable()) {
     return <NativeTabLayout />;
   }
   return <ClassicTabLayout />;
 }
+
+const tabGateStyles = StyleSheet.create({
+  shell: {
+    flex: 1,
+    backgroundColor: "#ffffff",
+  },
+});

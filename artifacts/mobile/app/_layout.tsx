@@ -12,7 +12,7 @@ import React, { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { Text, TextInput } from "react-native";
+import { Platform, StyleSheet, Text, TextInput } from "react-native";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider } from "@/context/AuthContext";
@@ -36,9 +36,17 @@ SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
 
+const webStackOptions =
+  Platform.OS === "web"
+    ? ({
+        animation: "fade" as const,
+        freezeOnBlur: false,
+      } as const)
+    : ({} as const);
+
 function RootLayoutNav() {
   return (
-    <Stack screenOptions={{ headerBackTitle: "Back" }}>
+    <Stack screenOptions={{ headerBackTitle: "Back", ...webStackOptions }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -55,15 +63,16 @@ function RootLayoutNav() {
         name="friends/scan"
         options={{
           headerShown: false,
-          presentation: "fullScreenModal",
-          animation: "slide_from_bottom",
+          presentation: Platform.OS === "web" ? "card" : "fullScreenModal",
+          animation: Platform.OS === "web" ? "fade" : "slide_from_bottom",
         }}
       />
       <Stack.Screen
         name="expenses/add"
         options={{
           headerShown: false,
-          presentation: "modal",
+          presentation: Platform.OS === "web" ? "card" : "modal",
+          animation: Platform.OS === "web" ? "fade" : "default",
         }}
       />
     </Stack>
@@ -84,8 +93,6 @@ export default function RootLayout() {
     }
   }, [fontsLoaded, fontError]);
 
-  if (!fontsLoaded && !fontError) return null;
-
   return (
     <SafeAreaProvider>
       <ErrorBoundary>
@@ -93,7 +100,7 @@ export default function RootLayout() {
           <ThemeProvider>
             <AuthProvider>
               <DataProvider>
-                <GestureHandlerRootView>
+                <GestureHandlerRootView style={styles.root}>
                   <KeyboardProvider>
                     <RootLayoutNav />
                   </KeyboardProvider>
@@ -106,3 +113,7 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: "#ffffff" },
+});

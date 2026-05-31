@@ -1,6 +1,6 @@
 import { Redirect } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { useColors } from "@/hooks/useColors";
 
 export default function Index() {
@@ -9,9 +9,7 @@ export default function Index() {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background }}>
-        <ActivityIndicator color={colors.primary} />
-      </View>
+      <View style={{ flex: 1, backgroundColor: colors.background }} />
     );
   }
 
