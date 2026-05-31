@@ -18,6 +18,8 @@
     },
     "android": {},
     "web": {
+      "bundler": "metro",
+      "output": "dist",
       "favicon": "./assets/images/icon.png"
     },
     "plugins": [
@@ -25,6 +27,12 @@
         "expo-router",
         {
           "origin": "https://replit.com/"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera to scan friend QR codes."
         }
       ],
       "expo-font",
