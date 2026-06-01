@@ -140,7 +140,11 @@ export default function AddExpenseScreen() {
         }
       }
 
-      Alert.alert("Success", "Expense added!", [{ text: "OK", onPress: () => router.back() }]);
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace("/(tabs)");
+      }
     } catch (err) {
       console.error("Failed to add expense:", err);
       Alert.alert("Error", "Could not add expense. Please check your network and try again.");
